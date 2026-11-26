@@ -9,65 +9,38 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('bovins', function (Blueprint $table) {
-            $table->id('id_bovin');
-
-            // Exploitation à laquelle appartient le bovin
-            $table->foreignId('id_exploitation')
-                ->constrained('exploitations', 'id_exploitation')
-                ->cascadeOnDelete();
-
-            // Race du bovin
-            $table->foreignId('id_race')
-                ->nullable()
-                ->constrained('races', 'id_race')
-                ->nullOnDelete();
-
-            // Origine du bovin
-            $table->enum('origine', [
-                'NE_EXPLOITATION',
-                'ACHETE'
-            ])->default('NE_EXPLOITATION');
-
-            // Généalogie
-            $table->foreignId('id_mere')
-                ->nullable()
-                ->constrained('bovins', 'id_bovin')
-                ->restrictOnDelete();
-
-            $table->foreignId('id_pere')
-                ->nullable()
-                ->constrained('bovins', 'id_bovin')
-                ->restrictOnDelete();
-
-            // Informations générales
-            $table->string('numero_identification', 50);
-            $table->string('nom', 100)->nullable();
-            $table->enum('sexe', ['MALE', 'FEMELLE']);
-            $table->date('date_naissance')->nullable();
-            $table->string('robe', 100)->nullable();
-            $table->string('photo')->nullable();
-
-            // État du bovin
-            $table->enum('statut', [
-                'ACTIF',
-                'MALADE',
-                'DECEDE',
-                'VENDU'
-            ])->default('ACTIF');
-
+        Schema::create('users', function (Blueprint $table) {
+            $table->id('id_user');
+            $table->string('nom', 100);
+            $table->string('prenom', 100);
+            $table->string('email')->unique();
+            $table->timestamp('email_verified_at')->nullable();
+            $table->string('password');
+            $table->boolean('actif')->default(true);
+            $table->rememberToken();
             $table->timestamps();
+        });
 
-            // Un numéro d'identification unique par exploitation
-            $table->unique([
-                'id_exploitation',
-                'numero_identification'
-            ]);
+        Schema::create('password_reset_tokens', function (Blueprint $table) {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
+        });
+
+        Schema::create('sessions', function (Blueprint $table) {
+            $table->string('id')->primary();
+            $table->foreignId('user_id')->nullable()->index();
+            $table->string('ip_address', 45)->nullable();
+            $table->text('user_agent')->nullable();
+            $table->longText('payload');
+            $table->integer('last_activity')->index();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('bovins');
+        Schema::dropIfExists('sessions');
+        Schema::dropIfExists('password_reset_tokens');
+        Schema::dropIfExists('users');
     }
 };
