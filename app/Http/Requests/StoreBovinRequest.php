@@ -23,77 +23,101 @@ class StoreBovinRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
-    {
-        return [
-            'id_exploitation'=>[
-                'required',
-                'integer',
-                'exists:exploitations,id_exploitation',
-            ],
-            'id_race'=>[
-                'nullable',
-                'integer',
-                'exists:races,id_race',
-            ],
-            'origine'=>[
-                'sometimes',
-                'in:NE_EXPLOITATION,ACHETE',
-            ],
-            'id_mere'=>[
-                'nullable',
-                'integer',
-                'exists:bovins,id_bovin',
-                'different:id_pere',
-            ],
-            'id_pere'=>[
-                'nullable',
-                'integer',
-                'exists:bovins,id_bovin',
-                'different:id_mere',
-            ],
-             'numero_identification' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('bovins', 'numero_identification')
-                    ->where(fn ($query) =>
-                        $query->where(
-                            'id_exploitation',
-                            $this->input('id_exploitation')
-                        )
-                    ),
-            ],
-            'nom' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-             'sexe' => [
-                'required',
-                'in:MALE,FEMELLE',
-            ],
-            'date_naissance' => [
-                'nullable',
-                'date',
-                'before_or_equal:today',
-            ],
-             'robe' => [
-                'nullable',
-                'string',
-                'max:100',
-            ],
-             'photo' => [
-                'nullable',
-                'string',
-                'max:255',
-            ],
-            'statut' => [
-                'sometimes',
-                'in:ACTIF,MALADE,DECEDE,VENDU',
-            ],
-        ];
+    
+public function rules(): array
+{
+    // Récupérer l'identifiant du bovin en cours de modification.
+    $bovinId = $this->route('bovin');
+
+    // Vérifier l'unicité du numéro dans la même exploitation.
+    $numeroUnique = Rule::unique('bovins', 'numero_identification')
+        ->where(fn ($query) =>
+            $query->where(
+                'id_exploitation',
+                $this->input('id_exploitation')
+            )
+        );
+
+    // En modification, ignorer le bovin actuel.
+    if ($bovinId) {
+        $numeroUnique->ignore($bovinId, 'id_bovin');
     }
+
+    return [
+        'id_exploitation' => [
+            'required',
+            'integer',
+            'exists:exploitations,id_exploitation',
+        ],
+
+        'id_race' => [
+            'nullable',
+            'integer',
+            'exists:races,id_race',
+        ],
+
+        'origine' => [
+            'sometimes',
+            'in:NE_EXPLOITATION,ACHETE',
+        ],
+
+        'id_mere' => [
+            'nullable',
+            'integer',
+            'exists:bovins,id_bovin',
+            'different:id_pere',
+        ],
+
+        'id_pere' => [
+            'nullable',
+            'integer',
+            'exists:bovins,id_bovin',
+            'different:id_mere',
+        ],
+
+        'numero_identification' => [
+            'required',
+            'string',
+            'max:50',
+            $numeroUnique,
+        ],
+
+        'nom' => [
+            'nullable',
+            'string',
+            'max:100',
+        ],
+
+        'sexe' => [
+            'required',
+            'in:MALE,FEMELLE',
+        ],
+
+        'date_naissance' => [
+            'nullable',
+            'date',
+            'before_or_equal:today',
+        ],
+
+        'robe' => [
+            'nullable',
+            'string',
+            'max:100',
+        ],
+
+        'photo' => [
+            'nullable',
+            'string',
+            'max:255',
+        ],
+
+        'statut' => [
+            'sometimes',
+            'in:ACTIF,MALADE,DECEDE,VENDU',
+        ],
+    ];
+}
+
 
     /**
      * Ajouter les validations métier après les règles classiques.
