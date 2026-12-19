@@ -2,185 +2,153 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use App\Models\Bovin;
-use Illuminate\Validation\Validator;
-use Illuminate\Validation\Rule;
 
 class StoreBovinRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
-    
-public function rules(): array
-{
-    // Récupérer l'identifiant du bovin en cours de modification.
-    $bovinId = $this->route('bovin');
-
-    // Vérifier l'unicité du numéro dans la même exploitation.
-    $numeroUnique = Rule::unique('bovins', 'numero_identification')
-        ->where(fn ($query) =>
-            $query->where(
-                'id_exploitation',
-                $this->input('id_exploitation')
-            )
-        );
-
-    // En modification, ignorer le bovin actuel.
-    if ($bovinId) {
-        $numeroUnique->ignore($bovinId, 'id_bovin');
-    }
-
-    return [
-        'id_exploitation' => [
-            'required',
-            'integer',
-            'exists:exploitations,id_exploitation',
-        ],
-
-        'id_race' => [
-            'nullable',
-            'integer',
-            'exists:races,id_race',
-        ],
-
-        'origine' => [
-            'sometimes',
-            'in:NE_EXPLOITATION,ACHETE',
-        ],
-
-        'id_mere' => [
-            'nullable',
-            'integer',
-            'exists:bovins,id_bovin',
-            'different:id_pere',
-        ],
-
-        'id_pere' => [
-            'nullable',
-            'integer',
-            'exists:bovins,id_bovin',
-            'different:id_mere',
-        ],
-
-        'numero_identification' => [
-            'required',
-            'string',
-            'max:50',
-            $numeroUnique,
-        ],
-
-        'nom' => [
-            'nullable',
-            'string',
-            'max:100',
-        ],
-
-        'sexe' => [
-            'required',
-            'in:MALE,FEMELLE',
-        ],
-
-        'date_naissance' => [
-            'nullable',
-            'date',
-            'before_or_equal:today',
-        ],
-
-        'robe' => [
-            'nullable',
-            'string',
-            'max:100',
-        ],
-
-        'photo' => [
-            'nullable',
-            'string',
-            'max:255',
-        ],
-
-        'statut' => [
-            'sometimes',
-            'in:ACTIF,MALADE,DECEDE,VENDU',
-        ],
-    ];
-}
-
-
-    /**
-     * Ajouter les validations métier après les règles classiques.
-     */
-    public function withValidator(Validator $validator): void
+    public function rules(): array
     {
-        $validator->after(function ($validator) {
+        return [
+            'id_exploitation' => [
+                'required',
+                'integer',
+                'min:1',
+            ],
 
-            // Vérifier que l'exploitation est valide.
-            if ($validator->errors()->has('id_exploitation')) {
-                return;
-            }
+            'id_race' => [
+                'nullable',
+                'integer',
+                'min:1',
+            ],
 
-            $idExploitation = $this->input('id_exploitation');
+            'origine' => [
+                'required',
+                'in:NE_EXPLOITATION,ACHETE',
+            ],
 
-            // Vérifier la mère.
-            if (
-                $this->filled('id_mere')
-                && !$validator->errors()->has('id_mere')
-            ) {
-                $mere = Bovin::find($this->input('id_mere'));
+            'id_mere' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'different:id_pere',
+            ],
 
-                if ($mere) {
-                    if ($mere->sexe !== 'FEMELLE') {
-                        $validator->errors()->add(
-                            'id_mere',
-                            'La mère doit être un bovin de sexe FEMELLE.'
-                        );
-                    }
+            'id_pere' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'different:id_mere',
+            ],
 
-                    if ($mere->id_exploitation != $idExploitation) {
-                        $validator->errors()->add(
-                            'id_mere',
-                            'La mère doit appartenir à la même exploitation.'
-                        );
-                    }
-                }
-            }
+            'numero_identification' => [
+                'required',
+                'string',
+                'max:50',
+            ],
 
-            // Vérifier le père.
-            if (
-                $this->filled('id_pere')
-                && !$validator->errors()->has('id_pere')
-            ) {
-                $pere = Bovin::find($this->input('id_pere'));
+            'nom' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
 
-                if ($pere) {
-                    if ($pere->sexe !== 'MALE') {
-                        $validator->errors()->add(
-                            'id_pere',
-                            'Le père doit être un bovin de sexe MALE.'
-                        );
-                    }
+            'sexe' => [
+                'required',
+                'in:MALE,FEMELLE',
+            ],
 
-                    if ($pere->id_exploitation != $idExploitation) {
-                        $validator->errors()->add(
-                            'id_pere',
-                            'Le père doit appartenir à la même exploitation.'
-                        );
-                    }
-                }
-            }
-        });
+            'date_naissance' => [
+                'nullable',
+                'date',
+                'before_or_equal:today',
+            ],
+
+            'robe' => [
+                'nullable',
+                'string',
+                'max:100',
+            ],
+
+            'photo' => [
+                'nullable',
+                'string',
+                'max:255',
+            ],
+
+            'statut' => [
+                'required',
+                'in:ACTIF,MALADE,DECEDE,VENDU',
+            ],
+        ];
     }
 
+    public function messages(): array
+    {
+        return [
+            'id_exploitation.required' =>
+                'Veuillez sélectionner une exploitation.',
+
+            'id_exploitation.integer' =>
+                'L’exploitation sélectionnée est invalide.',
+
+            'id_race.integer' =>
+                'La race sélectionnée est invalide.',
+
+            'origine.required' =>
+                'Veuillez préciser l’origine du bovin.',
+
+            'origine.in' =>
+                'L’origine doit être NE_EXPLOITATION ou ACHETE.',
+
+            'id_mere.integer' =>
+                'La mère sélectionnée est invalide.',
+
+            'id_pere.integer' =>
+                'Le père sélectionné est invalide.',
+
+            'id_mere.different' =>
+                'La mère et le père doivent être deux bovins différents.',
+
+            'id_pere.different' =>
+                'La mère et le père doivent être deux bovins différents.',
+
+            'numero_identification.required' =>
+                'Le numéro d’identification est obligatoire.',
+
+            'numero_identification.max' =>
+                'Le numéro d’identification ne doit pas dépasser 50 caractères.',
+
+            'nom.max' =>
+                'Le nom ne doit pas dépasser 100 caractères.',
+
+            'sexe.required' =>
+                'Veuillez sélectionner le sexe du bovin.',
+
+            'sexe.in' =>
+                'Le sexe doit être MALE ou FEMELLE.',
+
+            'date_naissance.date' =>
+                'La date de naissance est invalide.',
+
+            'date_naissance.before_or_equal' =>
+                'La date de naissance ne peut pas être dans le futur.',
+
+            'robe.max' =>
+                'La robe ne doit pas dépasser 100 caractères.',
+
+            'photo.max' =>
+                'Le chemin de la photo ne doit pas dépasser 255 caractères.',
+
+            'statut.required' =>
+                'Veuillez sélectionner le statut du bovin.',
+
+            'statut.in' =>
+                'Le statut sélectionné est invalide.',
+        ];
+    }
 }

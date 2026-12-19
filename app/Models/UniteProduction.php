@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class UniteProduction extends Model
 {
+    protected $table = 'unites_production';
     protected $primaryKey = 'id_unite_production';
 
     protected $fillable = [

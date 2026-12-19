@@ -25,3 +25,14 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Python / Django
+backend-django/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Fichiers de sauvegarde locaux
+resources/views/home.blade.php.bak
+routes/web.php.before-auth
+*.backup
